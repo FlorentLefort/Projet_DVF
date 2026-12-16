@@ -7,7 +7,7 @@
     Usage :
         dbt build                                   -- charge si la table est absente
         dbt build --vars '{dvf_reload: true}'       -- force le rechargement
-        dbt build --vars '{dvf_reload: true, dvf_departements: ["59", "62"], dvf_years: [2022, 2023]}'
+        dbt build --vars '{dvf_reload: true, dvf_departements: ["44", "85"], dvf_years: [2022, 2023]}'
         dbt run-operation load_dvf --args '{force: true}'
 
     Années disponibles : 2021 à 2025. La Corse se code "2A" / "2B".
@@ -20,7 +20,7 @@
         {{ return("") }}
     {% endif %}
 
-    {% set departements = departements or var("dvf_departements", ["59"]) %}
+    {% set departements = departements or var("dvf_departements", ["44"]) %}
     {% set years = years or var("dvf_years", [2022, 2023]) %}
     {% set force = force or var("dvf_reload", false) %}
 
@@ -49,6 +49,10 @@
         select * from read_csv(
             [{{ urls | join(", ") }}],
             union_by_name = true,
+            -- format explicite : l'auto-détection rate les guillemets quand
+            -- l'échantillon n'en contient pas (adresses avec virgule)
+            delim = ',',
+            quote = '"',
             -- codes en texte pour conserver les zéros en tête (ex. 01000)
             types = {
                 'code_postal': 'VARCHAR',
@@ -58,7 +62,17 @@
                 'ancien_id_parcelle': 'VARCHAR',
                 'ancien_code_commune': 'VARCHAR',
                 'adresse_code_voie': 'VARCHAR',
-                'code_type_local': 'VARCHAR'
+                'code_type_local': 'VARCHAR',
+                -- identifiants pouvant contenir des lettres (ex. volume "A")
+                'numero_volume': 'VARCHAR',
+                'numero_disposition': 'VARCHAR',
+                'lot1_numero': 'VARCHAR',
+                'lot2_numero': 'VARCHAR',
+                'lot3_numero': 'VARCHAR',
+                'lot4_numero': 'VARCHAR',
+                'lot5_numero': 'VARCHAR',
+                'code_nature_culture': 'VARCHAR',
+                'code_nature_culture_speciale': 'VARCHAR'
             }
         );
     {% endset %}
