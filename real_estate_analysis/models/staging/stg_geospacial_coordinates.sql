@@ -18,11 +18,12 @@ select
     code_insee,
     iris,
     type_iris,
-    geometrie                  as geom,
-    st_xmin(geometrie)         as bbox_xmin,
-    st_xmax(geometrie)         as bbox_xmax,
-    st_ymin(geometrie)         as bbox_ymin,
-    st_ymax(geometrie)         as bbox_ymax
+    geometrie as geom,
+    st_xmin(geometrie) as bbox_xmin,
+    st_xmax(geometrie) as bbox_xmax,
+    st_ymin(geometrie) as bbox_ymin,
+    st_ymax(geometrie) as bbox_ymax
 from source
-where geometrie is not null
-  and st_geometrytype(geometrie) = 'MULTIPOLYGON'
+where
+    geometrie is not null
+    and st_geometrytype(geometrie) = 'MULTIPOLYGON'
