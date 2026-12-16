@@ -8,7 +8,7 @@ with source as (
     select
         *,
         st_geomfromtext(geometrie_wkt) as geometrie
-    from {{ ref('iris_59') }}
+    from {{ ref('iris_44') }}
 )
 
 select

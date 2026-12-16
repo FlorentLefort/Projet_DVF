@@ -1,0 +1,49 @@
+version: 2
+
+seeds:
+  - name: iris_44
+    description: >
+      Contours IRIS du département 44 (Loire-Atlantique), IGN / INSEE, édition
+      CONTOURS-IRIS 3.0 du 2026-01-01, extraits du GeoPackage national par
+      scripts/build_iris_seed.sql. Géométries en WGS84, simplifiées à ~10 m et
+      arrondies à 5 décimales (~1 m), stockées en WKT et converties en géométrie
+      dans stg_geospacial_coordinates. Millésime 2026 : une transaction plus
+      ancienne peut porter un code commune absent du référentiel (communes nouvelles).
+    config:
+      column_types:
+        code_iris: varchar
+        nom_iris: varchar
+        nom_commune: varchar
+        code_insee: varchar
+        iris: varchar
+        type_iris: varchar
+        geometrie_wkt: varchar
+    data_tests:
+      - dbt_utils.expression_is_true:
+          expression: "length(code_iris) = 9"
+    columns:
+      - name: code_iris
+        description: "Code IRIS (9 caractères) : code commune INSEE (5) + numéro IRIS (4)"
+        data_tests:
+          - unique
+          - not_null
+      - name: nom_iris
+        description: "Nom de l'IRIS (peut se répéter d'une commune à l'autre)"
+      - name: nom_commune
+        description: "Nom de la commune"
+      - name: code_insee
+        description: "Code INSEE de la commune"
+        data_tests:
+          - not_null
+      - name: iris
+        description: "Numéro IRIS dans la commune"
+      - name: type_iris
+        description: "Type d'IRIS (H=Habitat, A=Activité, D=Divers, Z=Commune non découpée)"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['H', 'A', 'D', 'Z']
+      - name: geometrie_wkt
+        description: "Géométrie MULTIPOLYGON au format WKT"
+        data_tests:
+          - not_null

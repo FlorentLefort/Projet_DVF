@@ -18,7 +18,7 @@ on-run-start:
   - "{{ load_dvf() }}"
 
 vars:
-  dvf_departements: ["59"]
+  dvf_departements: ["44"]
   dvf_years: [2022, 2023]
   dvf_reload: false
 

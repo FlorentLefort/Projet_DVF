@@ -1,6 +1,6 @@
 # Projet fil rouge AE Hero : DVF
 
-Tu pars de la donnée publique **DVF** (Demandes de valeurs foncières, transactions immobilières), enrichie des **contours IRIS** de l'IGN et de l'INSEE (le découpage en quartiers du département du Nord, le 59), et tu construis ta propre modélisation avec dbt et DuckDB, de la donnée brute jusqu'au dashboard, avec une chaîne de CI/CD complète comme en entreprise.
+Tu pars de la donnée publique **DVF** (Demandes de valeurs foncières, transactions immobilières), enrichie des **contours IRIS** de l'IGN et de l'INSEE (le découpage en quartiers de la Loire-Atlantique, le 44), et tu construis ta propre modélisation avec dbt et DuckDB, de la donnée brute jusqu'au dashboard, avec une chaîne de CI/CD complète comme en entreprise.
 
 > Il n'y a pas de solution unique. Tout le monde part de la même source, mais **ta modélisation est la tienne**.
 
@@ -8,7 +8,7 @@ Tu pars de la donnée publique **DVF** (Demandes de valeurs foncières, transact
 
 ## Ton scénario
 
-**Tu es promoteur immobilier ou marchand de biens**, dans le Nord (59). Tu dois décider où investir, et tu n'as qu'une source de vérité : les transactions passées. Ton dashboard est l'outil que tu présenterais à ton comité d'investissement.
+**Tu es promoteur immobilier ou marchand de biens**, en Loire-Atlantique (44). Tu dois décider où investir, et tu n'as qu'une source de vérité : les transactions passées. Ton dashboard est l'outil que tu présenterais à ton comité d'investissement.
 
 Choisis ton rôle (ou fais les deux) :
 
@@ -18,7 +18,7 @@ Choisis ton rôle (ou fais les deux) :
 | **Ce qui t'intéresse dans DVF** | Les ventes de terrains à bâtir et les ventes en l'état futur d'achèvement (neuf) | Les ventes de maisons et d'appartements anciens, et leurs reventes |
 | **Ta marge apparente** | Prix du neuf au m² − prix du foncier | Prix de revente − prix d'achat, sur un même bien |
 
-Les IRIS te servent à raisonner **par quartier** plutôt que par commune : un même marché peut varier fortement d'un quartier de Lille à l'autre.
+Les IRIS te servent à raisonner **par quartier** plutôt que par commune : un même marché peut varier fortement d'un quartier de Nantes à l'autre.
 
 ### Les KPI
 
@@ -232,7 +232,7 @@ dbt deps
 dbt build
 ```
 
-`dbt build` charge aussi le seed IRIS. Au premier lancement, la base `dev.duckdb` est **créée** et les données DVF y sont téléchargées automatiquement (`main.dvf`, `main.iris_59`). Tant que ce premier build n'a pas tourné, le fichier n'existe pas.
+`dbt build` charge aussi le seed IRIS. Au premier lancement, la base `dev.duckdb` est **créée** et les données DVF y sont téléchargées automatiquement (`main.dvf`, `main.iris_44`). Tant que ce premier build n'a pas tourné, le fichier n'existe pas.
 
 ---
 
@@ -370,14 +370,14 @@ Des idées pour démarrer, adapte-les à ton modèle :
 
 Un **IRIS** (Îlot Regroupé pour l'Information Statistique) est le découpage infra-communal de l'INSEE : un quartier d'environ 2 000 habitants. Les communes de moins de 10 000 habitants sont en général **non découpées** : elles n'ont qu'un seul IRIS, qui couvre toute la commune.
 
-Le **code IRIS** fait 9 caractères : le code commune INSEE (5) suivi de 4 chiffres. Exemple de forme : `59350` (commune) + `0101` (IRIS) → `593500101`.
+Le **code IRIS** fait 9 caractères : le code commune INSEE (5) suivi de 4 chiffres. Exemple de forme : `44109` (Nantes) + `0101` (IRIS) → `441090101`.
 
 **Le grain : une ligne par IRIS.** Contrairement à DVF, il n'y a pas de piège de répétition : un IRIS = une ligne = une géométrie (un polygone ou un multipolygone). Le piège vient de la **jointure** avec DVF, voir ci-dessous.
 
 <details>
 <summary>Colonnes à connaître (IRIS)</summary>
 
-Les contours IGN fournissent ces champs. Vérifie les noms réels dans ton seed avec `describe main.iris_59` : le seed a pu renommer ou écarter certaines colonnes.
+Les contours IGN fournissent ces champs. Vérifie les noms réels dans ton seed avec `describe main.iris_44` : le seed a pu renommer ou écarter certaines colonnes.
 
 | Colonne | Contenu | Attention |
 |---|---|---|
@@ -411,7 +411,7 @@ Dans l'UI DuckDB (extension `spatial` active dans ton profil), pour vérifier le
 ```sql
 with iris as (
     select code_iris, st_geomfromtext(geometrie_wkt) as geom  -- adapte le nom de colonne
-    from main.iris_59
+    from main.iris_44
 ),
 
 mutations as (
@@ -450,7 +450,7 @@ left join iris
 | Données | Table | Chargement |
 |---|---|---|
 | DVF | `main.dvf` (source) | Macro `load_dvf` en `on-run-start`, téléchargement depuis `files.data.gouv.fr/geo-dvf` |
-| Contours IRIS du 59 | `main.iris_59` (seed) | `dbt seed` / `dbt build`, depuis `seeds/iris_59.csv` |
+| Contours IRIS du 44 | `main.iris_44` (seed) | `dbt seed` / `dbt build`, depuis `seeds/iris_44.csv` |
 
 <details>
 <summary>DVF : fonctionnement du chargement et changement de périmètre</summary>
@@ -465,31 +465,32 @@ Le périmètre se règle avec des vars, dans `dbt_project.yml` ou en ligne de co
 
 | Var | Défaut | Rôle |
 |---|---|---|
-| `dvf_departements` | `["59"]` | Départements DVF (la Corse se code `"2A"` / `"2B"`) |
+| `dvf_departements` | `["44"]` | Départements DVF (la Corse se code `"2A"` / `"2B"`) |
 | `dvf_years` | `[2022, 2023]` | Années DVF (2021 à 2025 disponibles) |
 | `dvf_reload` | `false` | Force le rechargement de `main.dvf` |
 
 ```bash
 # Changer de périmètre DVF (le reload est nécessaire si la table existe déjà)
-dbt build --vars '{dvf_reload: true, dvf_departements: ["59", "62"], dvf_years: [2024, 2025]}'
+dbt build --vars '{dvf_reload: true, dvf_departements: ["44", "85"], dvf_years: [2024, 2025]}'
 
 # Charger sans lancer les modèles
 dbt run-operation load_dvf --args '{force: true}'
 ```
 
-> **Plus de départements, plus de temps.** Chaque département et chaque année ajoutent du volume : le téléchargement, le `dbt build` et la CI ralentissent en conséquence. Reste sur le 59 tant que ta modélisation n'est pas stable.
+> **Plus de départements, plus de temps.** Chaque département et chaque année ajoutent du volume : le téléchargement, le `dbt build` et la CI ralentissent en conséquence. Reste sur le 44 tant que ta modélisation n'est pas stable.
 
 </details>
 
 <details>
 <summary>Contours IRIS : ce que contient le seed et ses limites</summary>
 
-`seeds/iris_59.csv` contient les 1 345 IRIS du département 59, extraits des **Contours IRIS** de l'IGN (GeoPackage national, trop lourd pour être commité : 176 Mo).
+`seeds/iris_44.csv` contient les 507 IRIS (207 communes) du département 44, extraits des **Contours IRIS** de l'IGN, édition 3.0 du 2026-01-01 (GeoPackage national, trop lourd pour être commité : 167 Mo), par `scripts/build_iris_seed.sql`.
 
-- Géométries en WGS84, simplifiées à ~10 m et arrondies à 5 décimales (~1 m) : le fichier pèse 1,5 Mo. C'est largement assez précis pour rattacher une transaction à un IRIS.
+- Géométries en WGS84, simplifiées à ~10 m et arrondies à 5 décimales (~1 m) : le fichier pèse 1,1 Mo. C'est largement assez précis pour rattacher une transaction à un IRIS.
 - Elles sont stockées en texte (WKT) et converties en géométrie dans `stg_geospacial_coordinates` avec `st_geomfromtext`.
 - Le rattachement transaction → IRIS se fait par jointure spatiale sur `longitude` / `latitude` : les lignes sans coordonnées ne peuvent pas être rattachées. Mesure ce taux et décide quoi en faire.
-- **Le seed ne couvre que le 59.** Si tu ajoutes des départements à `dvf_departements`, il faut régénérer le seed à partir du GeoPackage.
+- **Le seed ne couvre que le 44.** Si tu ajoutes des départements à `dvf_departements`, il faut régénérer le seed à partir du GeoPackage avec `scripts/build_iris_seed.sql`.
+- **Millésime 2026** : des transactions plus anciennes peuvent porter un code commune absent du référentiel (communes nouvelles).
 
 </details>
 
@@ -506,7 +507,7 @@ dbt run-operation load_dvf --args '{force: true}'
 │   │   ├── intermediate/    # jointures et logique métier
 │   │   └── marts/           # tables finales pour l'analyse
 │   ├── macros/              # load_dvf (chargement de la source DVF) et tes macros
-│   ├── seeds/               # petits fichiers de référence, dont iris_59.csv
+│   ├── seeds/               # petits fichiers de référence, dont iris_44.csv
 │   ├── snapshots/           # historisation des données qui changent
 │   ├── tests/               # tests singuliers
 │   ├── dbt_project.yml      # hooks on-run-start et vars de chargement
@@ -664,7 +665,7 @@ Clique sur la catégorie qui correspond à ton problème.
 | Le téléchargement DVF échoue | Vérifie ta connexion et l'URL `files.data.gouv.fr/geo-dvf/latest/csv/`, puis relance avec `--vars '{dvf_reload: true}'`. |
 | Mes totaux de prix sont beaucoup trop élevés | Tu additionnes `valeur_fonciere` sur des lignes de la même mutation : voir [Le grain](#le-grain--ce-nest-pas-une-ligne-par-vente). |
 | Le prix au m² est infini, nul ou absurde | Surface à 0 ou vide, ou vente multi-biens : filtre ou traite ces cas avant la division. |
-| Peu de transactions rattachées à un IRIS | Coordonnées manquantes, ou département hors du seed (qui ne couvre que le 59). |
+| Peu de transactions rattachées à un IRIS | Coordonnées manquantes, ou département hors du seed (qui ne couvre que le 44). |
 
 </details>
 
