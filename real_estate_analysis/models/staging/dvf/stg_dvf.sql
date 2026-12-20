@@ -10,6 +10,13 @@ with source as (
 
 renamed as (
     select
+        -- identifiant technique de ligne (pas de clé naturelle dans geo-dvf)
+        row_number() over (
+            order by
+                id_mutation, numero_disposition, id_parcelle, code_type_local,
+                lot1_numero, surface_reelle_bati, code_nature_culture, surface_terrain
+        ) as id_ligne_dvf,
+
         -- identifiants
         id_mutation,
         numero_disposition,

@@ -4,6 +4,11 @@ models:
   - name: stg_dvf
     description: "Staging DVF - renommage et typage des colonnes brutes, 1 ligne = 1 lot de transaction"
     columns:
+      - name: id_ligne_dvf
+        description: "Identifiant technique de ligne, attribué au chargement. Non stable entre deux rechargements de DVF : ne pas l'utiliser comme clé de jointure ni d'identification d'un bien."
+        tests:
+          - unique
+          - not_null
       - name: id_mutation
         description: "Identifiant unique de la mutation"
         tests:
