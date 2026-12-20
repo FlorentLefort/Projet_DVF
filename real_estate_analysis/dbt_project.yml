@@ -21,6 +21,7 @@ vars:
   dvf_departements: ["44"]
   dvf_years: [2022, 2023]
   dvf_reload: false
+  exclude_packages: ["elementary"]  # dbt-project-evaluator n'audite pas les modèles d'elementary (code tiers)
 
 clean-targets:
   - "target"
